@@ -3,6 +3,7 @@ import type { Entries, Habit, Level } from './types';
 import { DEFAULT_HABITS, keyFor, removeDemoEntries } from './data';
 import { Settings, usePreferences } from './Settings';
 import { streaks } from './streaks';
+import { Weekly } from './Weekly';
 
 const MONTHS = ['J','F','M','A','M','J','J','A','S','O','N','D'];
 const STORE = 'dottie-mvp-v1';
@@ -92,6 +93,7 @@ type Page = 'today' | 'habits' | 'stats' | 'settings';
 export default function App() {
   const { habits, setHabits, entries, setEntries } = useLocalState();
   const [page, setPage] = useState<Page>('habits');
+  const [statsView, setStatsView] = useState<'yearly' | 'weekly' | 'goals'>('yearly');
   const [preferences, setPreferences] = usePreferences();
   const [selected, setSelected] = useState(habits[0]?.id ?? '');
   const [year, setYear] = useState(new Date().getFullYear());
@@ -196,6 +198,13 @@ export default function App() {
           })}
         </section>}
         {page === 'stats' && <section className="habit-card list-page">
+          <div className="habit-tabs stats-tabs" aria-label="Stats options">
+            {(['yearly', 'weekly', 'goals'] as const).map(view => (
+              <button key={view} className={statsView === view ? 'active' : ''} aria-pressed={statsView === view}
+                onClick={() => setStatsView(view)}>{view[0].toUpperCase() + view.slice(1)}</button>
+            ))}
+          </div>
+          {statsView === 'yearly' ? <>
           <h1>Stats · {year}</h1>
           {habits.map(item => {
             const values = yearEntries(item.id);
@@ -208,6 +217,7 @@ export default function App() {
               <button className="secondary" onClick={() => openHabit(item.id)}>View grid</button>
             </div>;
           })}
+          </> : <Weekly habits={habits} entries={entries} today={today} view={statsView}/>}
         </section>}
         {page === 'habits' && <>
           <div className="habit-tabs" ref={tabsRef}>

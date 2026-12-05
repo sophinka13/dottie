@@ -72,6 +72,14 @@
 .day-value{display:grid;gap:6px;margin:24px 0 12px}
 .day-value strong{font-size:26px}
 .day-value span{opacity:.8}
+.stats-tabs{margin-bottom:16px}
+.weekly-note{margin:18px 0;padding:14px 16px;border-radius:14px;background:#a5487020;line-height:1.5}
+.weekly-summary{display:block}
+.weekly-summary progress{display:block;width:100%;margin-top:10px;accent-color:#a54870}
+.weekly-goal label{display:grid;gap:6px;min-width:0}
+.weekly-goal label span,.goal-status{font-size:13px;opacity:.8}
+.weekly-goal input{width:min(100%,160px);min-height:44px;padding:8px 10px;border:1px solid #a48b9690;border-radius:10px;background:transparent;color:inherit;font-size:16px}
+.goal-status{display:block;min-height:1em;margin-top:4px;text-align:right}
 [data-theme="dark"] .dot.empty{background:#473b46}
 [data-theme="dark"] .dot.future{background:#352d35}
 

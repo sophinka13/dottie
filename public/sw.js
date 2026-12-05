@@ -1,4 +1,4 @@
-const CACHE = 'dottie-v13';
+const CACHE = 'dottie-v14';
 
 self.addEventListener('install', event => {
   event.waitUntil((async () => {
