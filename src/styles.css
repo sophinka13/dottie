@@ -78,6 +78,7 @@
 }
 
 @media(max-width:850px){
+  .habit-swipe{touch-action:pan-y pinch-zoom}
   .app-shell{padding-bottom:calc(90px + env(safe-area-inset-bottom))}
   .app-shell > aside{bottom:calc(10px + env(safe-area-inset-bottom))}
   .content{gap:16px}

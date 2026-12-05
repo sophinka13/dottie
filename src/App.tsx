@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { Entries, Habit, Level } from './types';
 import { DEFAULT_HABITS, keyFor, removeDemoEntries } from './data';
 import { Settings, usePreferences } from './Settings';
@@ -78,6 +78,18 @@ export default function App() {
   const [year, setYear] = useState(new Date().getFullYear());
   const [log, setLog] = useState<{ habit: Habit; date: Date } | null>(null);
   const [editor, setEditor] = useState<'new' | Habit | null>(null);
+  const swipeStart = useRef<{ x: number; y: number } | null>(null);
+  const tabsRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const tabs = tabsRef.current;
+    const active = tabs?.querySelector<HTMLButtonElement>('.active');
+    if (!tabs || !active) return;
+    const rail = tabs.getBoundingClientRect();
+    const tab = active.getBoundingClientRect();
+    if (tab.left < rail.left || tab.right > rail.right) {
+      tabs.scrollLeft += tab.left - rail.left - (rail.width - tab.width) / 2;
+    }
+  }, [selected, page]);
   const today = new Date();
   const todayKey = keyFor(today);
   const habit = habits.find(item => item.id === selected);
@@ -136,7 +148,7 @@ export default function App() {
           })}
         </section>}
         {page === 'habits' && <>
-          <div className="habit-tabs">
+          <div className="habit-tabs" ref={tabsRef}>
             <button className={!habit ? 'active' : ''} onClick={() => setSelected('')}>All habits</button>
             {habits.map(item => <button key={item.id} className={item.id === selected ? 'active' : ''} onClick={() => openHabit(item.id)}>{item.emoji} {item.name}</button>)}
             <button className="add" onClick={() => setEditor('new')} aria-label="Add habit"><Icon name="plus"/></button>
@@ -147,7 +159,26 @@ export default function App() {
               <button className="icon-btn habit-edit" aria-label="Edit habit" onClick={() => setEditor(habit)}><Icon name="edit"/></button>
             </div>
             <div className="content">
-              <YearGrid habit={habit} entries={entries[habit.id] ?? {}} year={year} onSelect={date => setLog({ habit, date })}/>
+              <div className="habit-swipe"
+                onTouchStart={event => {
+                  const touch = event.touches[0];
+                  swipeStart.current = event.touches.length === 1 ? { x: touch.clientX, y: touch.clientY } : null;
+                }}
+                onTouchCancel={() => { swipeStart.current = null; }}
+                onTouchEnd={event => {
+                  const start = swipeStart.current;
+                  swipeStart.current = null;
+                  if (!start || event.touches.length) return;
+                  const touch = event.changedTouches[0];
+                  const horizontal = touch.clientX - start.x;
+                  const vertical = touch.clientY - start.y;
+                  if (Math.abs(horizontal) < 48 || Math.abs(horizontal) < Math.abs(vertical) * 1.5) return;
+                  const index = habits.findIndex(item => item.id === habit.id);
+                  const next = habits[index + (horizontal < 0 ? 1 : -1)];
+                  if (next) openHabit(next.id);
+                }}>
+                <YearGrid habit={habit} entries={entries[habit.id] ?? {}} year={year} onSelect={date => setLog({ habit, date })}/>
+              </div>
               <div className="side-panel">
                 <Legend habit={habit}/>
                 <button className="primary" disabled={year !== today.getFullYear()} onClick={() => setLog({ habit, date: today })}>Log today</button>
