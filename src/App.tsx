@@ -78,7 +78,7 @@ export default function App() {
   const [year, setYear] = useState(new Date().getFullYear());
   const [log, setLog] = useState<{ habit: Habit; date: Date } | null>(null);
   const [editor, setEditor] = useState<'new' | Habit | null>(null);
-  const swipeStart = useRef<{ x: number; y: number } | null>(null);
+  const swipeRef = useRef<HTMLElement>(null);
   const tabsRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const tabs = tabsRef.current;
@@ -93,6 +93,48 @@ export default function App() {
   const today = new Date();
   const todayKey = keyFor(today);
   const habit = habits.find(item => item.id === selected);
+  useEffect(() => {
+    const surface = swipeRef.current;
+    if (!surface || !habit) return;
+    let start: { x: number; y: number } | null = null;
+    let horizontal = false;
+    const begin = (event: TouchEvent) => {
+      horizontal = false;
+      const touch = event.touches[0];
+      start = event.touches.length === 1 && !(event.target as Element).closest('button:not(.dot)')
+        ? { x: touch.clientX, y: touch.clientY } : null;
+    };
+    const move = (event: TouchEvent) => {
+      if (!start || event.touches.length !== 1) { start = null; return; }
+      const touch = event.touches[0];
+      const x = Math.abs(touch.clientX - start.x);
+      const y = Math.abs(touch.clientY - start.y);
+      if (!horizontal && y > 12 && y >= x) { start = null; return; }
+      if (x > 12 && x > y * 1.25) horizontal = true;
+      if (horizontal && event.cancelable) event.preventDefault();
+    };
+    const cancel = () => { start = null; };
+    const end = (event: TouchEvent) => {
+      const origin = start;
+      cancel();
+      if (!origin || !horizontal || event.touches.length) return;
+      const distance = event.changedTouches[0].clientX - origin.x;
+      if (Math.abs(distance) < 40) return;
+      const index = habits.findIndex(item => item.id === habit.id);
+      const next = habits[index + (distance < 0 ? 1 : -1)];
+      if (next) setSelected(next.id);
+    };
+    surface.addEventListener('touchstart', begin, { passive: true });
+    surface.addEventListener('touchmove', move, { passive: false });
+    surface.addEventListener('touchend', end);
+    surface.addEventListener('touchcancel', cancel);
+    return () => {
+      surface.removeEventListener('touchstart', begin);
+      surface.removeEventListener('touchmove', move);
+      surface.removeEventListener('touchend', end);
+      surface.removeEventListener('touchcancel', cancel);
+    };
+  }, [habit, habits, page]);
   const yearEntries = (id: string) => Object.entries(entries[id] ?? {})
     .filter(([date]) => date.startsWith(`${year}-`));
   const openHabit = (id: string) => { setSelected(id); setPage('habits'); };
@@ -153,30 +195,13 @@ export default function App() {
             {habits.map(item => <button key={item.id} className={item.id === selected ? 'active' : ''} onClick={() => openHabit(item.id)}>{item.emoji} {item.name}</button>)}
             <button className="add" onClick={() => setEditor('new')} aria-label="Add habit"><Icon name="plus"/></button>
           </div>
-          {habit ? <section className="habit-card">
+          {habit ? <section className="habit-card habit-swipe" ref={swipeRef}>
             <div className="habit-heading">
               <span>{habit.emoji}</span><div><h1>{habit.name}</h1><p>{yearEntries(habit.id).length} dots in {year}</p></div>
               <button className="icon-btn habit-edit" aria-label="Edit habit" onClick={() => setEditor(habit)}><Icon name="edit"/></button>
             </div>
             <div className="content">
-              <div className="habit-swipe"
-                onTouchStart={event => {
-                  const touch = event.touches[0];
-                  swipeStart.current = event.touches.length === 1 ? { x: touch.clientX, y: touch.clientY } : null;
-                }}
-                onTouchCancel={() => { swipeStart.current = null; }}
-                onTouchEnd={event => {
-                  const start = swipeStart.current;
-                  swipeStart.current = null;
-                  if (!start || event.touches.length) return;
-                  const touch = event.changedTouches[0];
-                  const horizontal = touch.clientX - start.x;
-                  const vertical = touch.clientY - start.y;
-                  if (Math.abs(horizontal) < 48 || Math.abs(horizontal) < Math.abs(vertical) * 1.5) return;
-                  const index = habits.findIndex(item => item.id === habit.id);
-                  const next = habits[index + (horizontal < 0 ? 1 : -1)];
-                  if (next) openHabit(next.id);
-                }}>
+              <div>
                 <YearGrid habit={habit} entries={entries[habit.id] ?? {}} year={year} onSelect={date => setLog({ habit, date })}/>
               </div>
               <div className="side-panel">
