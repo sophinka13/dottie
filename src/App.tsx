@@ -181,7 +181,8 @@ export default function App() {
         ))}
       </nav></aside>
       <main>
-        {page === 'settings' && <Settings value={preferences} onChange={setPreferences}/>}
+        {page === 'settings' && <Settings value={preferences} onChange={setPreferences}
+          onOpenGoals={() => { setStatsView('goals'); setPage('stats'); }}/>}
         {page === 'today' && <section className="habit-card list-page">
           <h1 className="today-title">{preferences.name.trim() ? `Hi, ${preferences.name.trim()}!` : 'Today'}</h1>
           {preferences.name.trim() && <p className="today-date">

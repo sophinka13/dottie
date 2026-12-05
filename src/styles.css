@@ -73,6 +73,8 @@
 .day-value strong{font-size:26px}
 .day-value span{opacity:.8}
 .stats-tabs{margin-bottom:16px}
+.stats-tabs.habit-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));height:auto;overflow:visible;margin-bottom:20px;gap:6px}
+.stats-tabs.habit-tabs button{min-height:44px;padding-inline:4px}
 .weekly-note{margin:18px 0;padding:14px 16px;border-radius:14px;background:#a5487020;line-height:1.5}
 .weekly-summary{display:block}
 .weekly-summary progress{display:block;width:100%;margin-top:10px;accent-color:#a54870}

@@ -37,7 +37,9 @@ export function usePreferences() {
   return [preferences, setPreferences] as const;
 }
 
-export function Settings({ value, onChange }: { value: Preferences; onChange: (value: Preferences) => void }) {
+export function Settings({ value, onChange, onOpenGoals }: {
+  value: Preferences; onChange: (value: Preferences) => void; onOpenGoals: () => void;
+}) {
   return (
     <article className="settings-page habit-card">
       <h1>Settings</h1>
@@ -75,6 +77,9 @@ export function Settings({ value, onChange }: { value: Preferences; onChange: (v
             ))}
           </div>
         </fieldset>
+      </section>
+      <section>
+        <button className="secondary" onClick={onOpenGoals}>Weekly goals</button>
       </section>
       <section>
         <h2>Year grid</h2>
