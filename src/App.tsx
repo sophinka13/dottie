@@ -50,8 +50,8 @@ function LogModal({habit,date,current,onClose,onSave}:{habit:Habit;date:Date;cur
   return <div className="backdrop" onMouseDown={e=>e.target===e.currentTarget&&onClose()}><section className="modal" role="dialog" aria-modal="true"><div className="grab"/><button className="icon-btn close" onClick={onClose} aria-label="Close"><Icon name="close"/></button><h2>Log {habit.name}</h2><p>{date.toLocaleDateString('en-US',{month:'long',day:'numeric',year:'numeric'})}</p><div className="stepper"><button onClick={()=>setValue(v=>Math.max(0,Math.round((v-1)*10)/10))} aria-label="Decrease">−</button><input autoFocus type="number" min="0" step="0.5" value={value} onChange={e=>setValue(Number(e.target.value))}/><button onClick={()=>setValue(v=>Math.round((v+1)*10)/10)} aria-label="Increase">+</button><span>{habit.unit}</span></div><div className="level-preview"><i style={{background:level.color||shade(habit.color,idx,habit.levels.length)}}/><strong>{level.label}</strong></div><button className="primary wide" onClick={()=>onSave(value)}>Save entry</button><button className="secondary wide" onClick={onClose}>Cancel</button></section></div>;
 }
 
-function DayDetails({ habit, date, value, onClose, onEdit }: {
-  habit: Habit; date: Date; value?: number; onClose: () => void; onEdit?: () => void;
+function DayDetails({ habit, date, value, onClose }: {
+  habit: Habit; date: Date; value?: number; onClose: () => void;
 }) {
   return <div className="backdrop" onMouseDown={event => event.target === event.currentTarget && onClose()}>
     <section className="modal" role="dialog" aria-modal="true" aria-labelledby="day-detail-title">
@@ -62,7 +62,6 @@ function DayDetails({ habit, date, value, onClose, onEdit }: {
         <strong>{value === undefined ? 'No entry yet' : `${value.toLocaleString(undefined, { maximumSignificantDigits: 17 })} ${habit.unit}`}</strong>
         {value !== undefined && <span>{habit.levels[levelIndex(habit, value)].label}</span>}
       </div>
-      {onEdit && <button className="primary wide" onClick={onEdit}>{value === undefined ? 'Log entry' : 'Edit entry'}</button>}
       <button className="secondary wide" onClick={onClose}>Done</button>
     </section>
   </div>;
@@ -113,7 +112,6 @@ export default function App() {
   }, [selected, page]);
   const today = new Date();
   const todayKey = keyFor(today);
-  const earliestEditable = new Date(today.getFullYear(), today.getMonth(), today.getDate() - 7);
   const habit = habits.find(item => item.id === selected);
   useEffect(() => {
     const surface = swipeRef.current;
@@ -257,10 +255,10 @@ export default function App() {
         </>}
       </main>
       {log?.inspect && <DayDetails habit={log.habit} date={log.date} value={entries[log.habit.id]?.[keyFor(log.date)]}
-        onClose={() => setLog(null)} onEdit={log.date >= earliestEditable ? () => setLog({ ...log, inspect: false }) : undefined}/>}
+        onClose={() => setLog(null)}/>}
       {log && !log.inspect && <LogModal habit={log.habit} date={log.date} current={entries[log.habit.id]?.[keyFor(log.date)]} onClose={() => setLog(null)}
         onSave={value => {
-          if (!Number.isFinite(value) || value < 0) return;
+          if (!Number.isFinite(value) || value < 0 || keyFor(log.date) !== keyFor(new Date())) return;
           const { habit: item, date } = log;
           setEntries(previous => ({ ...previous, [item.id]: { ...previous[item.id], [keyFor(date)]: value } }));
           setLog(null);
