@@ -109,7 +109,10 @@ export default function App() {
       <main>
         {page === 'settings' && <Settings value={preferences} onChange={setPreferences}/>}
         {page === 'today' && <section className="habit-card list-page">
-          <h1>Today</h1>
+          <h1 className="today-title">{preferences.name.trim() ? `Hi, ${preferences.name.trim()}!` : 'Today'}</h1>
+          {preferences.name.trim() && <p className="today-date">
+            {today.toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' })}
+          </p>}
           {habits.map(item => {
             const value = entries[item.id]?.[todayKey];
             return <div className="habit-row" key={item.id}>

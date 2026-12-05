@@ -1,9 +1,11 @@
 import { useEffect, useState } from 'react';
 
 type Theme = 'system' | 'light' | 'dark';
-type Preferences = { name: string; theme: Theme; dayNumbers: boolean };
+const tints = ['original', 'rose', 'lavender', 'sage', 'sand'] as const;
+type Tint = typeof tints[number];
+type Preferences = { name: string; theme: Theme; dayNumbers: boolean; tint: Tint };
 const key = 'dottie-preferences';
-const defaults: Preferences = { name: '', theme: 'system', dayNumbers: true };
+const defaults: Preferences = { name: '', theme: 'system', dayNumbers: true, tint: 'original' };
 
 export function usePreferences() {
   const [preferences, setPreferences] = useState<Preferences>(() => {
@@ -19,12 +21,14 @@ export function usePreferences() {
     const applyTheme = () => {
       const dark = preferences.theme === 'dark' || (preferences.theme === 'system' && system.matches);
       document.documentElement.dataset.theme = dark ? 'dark' : 'light';
-      document.querySelector('meta[name="theme-color"]')?.setAttribute('content', dark ? '#201b20' : '#f6f4f2');
+      document.documentElement.dataset.tint = preferences.tint;
+      const tint = getComputedStyle(document.documentElement).getPropertyValue('--tint-background').trim();
+      document.querySelector('meta[name="theme-color"]')?.setAttribute('content', tint || (dark ? '#201b20' : '#f6f4f2'));
     };
     applyTheme();
     system.addEventListener('change', applyTheme);
     return () => system.removeEventListener('change', applyTheme);
-  }, [preferences.theme]);
+  }, [preferences.theme, preferences.tint]);
 
   useEffect(() => {
     localStorage.setItem(key, JSON.stringify(preferences));
@@ -55,6 +59,18 @@ export function Settings({ value, onChange }: { value: Preferences; onChange: (v
                 <input type="radio" name="theme" checked={value.theme === theme}
                   onChange={() => onChange({ ...value, theme })}/>
                 {theme}
+              </label>
+            ))}
+          </div>
+        </fieldset>
+        <fieldset className="tint-fieldset">
+          <legend>Background tint</legend>
+          <div className="theme-options">
+            {tints.map(tint => (
+              <label key={tint} className="tint-option" data-swatch={tint}>
+                <input type="radio" name="tint" checked={value.tint === tint}
+                  onChange={() => onChange({ ...value, tint })}/>
+                <span aria-hidden="true"/>{tint}
               </label>
             ))}
           </div>
