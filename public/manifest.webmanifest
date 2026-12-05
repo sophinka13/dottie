@@ -1,0 +1,12 @@
+{
+  "name": "Dottie — Year in dots",
+  "short_name": "Dottie",
+  "description": "A calm yearly habit tracker.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#f6f4f2",
+  "theme_color": "#9c4f70",
+  "icons": [
+    { "src": "/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
+  ]
+}
