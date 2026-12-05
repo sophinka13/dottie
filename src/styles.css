@@ -68,6 +68,10 @@
 .tint-option[data-swatch="sand"]{--swatch:#e6c8a0}
 .today-title{overflow-wrap:anywhere}
 .today-date{margin:-12px 0 20px;opacity:.8}
+.dot[aria-current="date"]{outline:2px solid #a54870;outline-offset:-2px}
+.day-value{display:grid;gap:6px;margin:24px 0 12px}
+.day-value strong{font-size:26px}
+.day-value span{opacity:.8}
 [data-theme="dark"] .dot.empty{background:#473b46}
 [data-theme="dark"] .dot.future{background:#352d35}
 

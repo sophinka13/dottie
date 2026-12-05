@@ -35,9 +35,10 @@ function YearGrid({habit,entries,year,onSelect}:{habit:Habit;entries:Record<stri
   const today=new Date();
   return <div className="grid-wrap"><div className="month-row"><span/>{MONTHS.map((m,i)=><span key={i}>{m}</span>)}</div><div className="dot-grid">
     {Array.from({length:31},(_,day)=><div className="dot-row" key={day}><span className="day-label">{String(day+1).padStart(2,'0')}</span>{MONTHS.map((_,month)=>{
-      const date=new Date(year,month,day+1); const valid=date.getMonth()===month; const future=date>today; const value=entries[keyFor(date)]; const idx=value!==undefined?levelIndex(habit,value):-1; const tooOld=(today.getTime()-date.getTime())/86400000>7;
+      const date=new Date(year,month,day+1); const valid=date.getMonth()===month; const future=date>today; const value=entries[keyFor(date)]; const idx=value!==undefined?levelIndex(habit,value):-1;
+      const isToday = valid && keyFor(date) === keyFor(today);
       const title=valid?`${date.toLocaleDateString(undefined,{month:'short',day:'numeric'})}${value!==undefined?`: ${value} ${habit.unit}`:''}`:'';
-      return <button key={month} className={`dot ${!valid?'invalid':future?'future':value===undefined?'empty':'filled'}`} disabled={!valid||future||tooOld} title={title} aria-label={title} onClick={()=>onSelect(date)} style={idx>=0?{background:habit.levels[idx].color||shade(habit.color,idx,habit.levels.length)}:{}}/>;
+      return <button key={month} className={`dot ${!valid?'invalid':future?'future':value===undefined?'empty':'filled'}`} disabled={!valid||future} aria-current={isToday ? 'date' : undefined} title={title} aria-label={isToday ? `Today, ${title}` : title} onClick={()=>onSelect(date)} style={idx>=0?{background:habit.levels[idx].color||shade(habit.color,idx,habit.levels.length)}:{}}/>;
     })}</div>)}</div></div>;
 }
 
@@ -46,6 +47,24 @@ function Legend({habit}:{habit:Habit}) { return <div className="legend" aria-lab
 function LogModal({habit,date,current,onClose,onSave}:{habit:Habit;date:Date;current?:number;onClose:()=>void;onSave:(v:number)=>void}) {
   const [value,setValue]=useState(current??habit.levels[Math.min(2,habit.levels.length-1)].min); const idx=levelIndex(habit,value); const level=habit.levels[idx];
   return <div className="backdrop" onMouseDown={e=>e.target===e.currentTarget&&onClose()}><section className="modal" role="dialog" aria-modal="true"><div className="grab"/><button className="icon-btn close" onClick={onClose} aria-label="Close"><Icon name="close"/></button><h2>Log {habit.name}</h2><p>{date.toLocaleDateString('en-US',{month:'long',day:'numeric',year:'numeric'})}</p><div className="stepper"><button onClick={()=>setValue(v=>Math.max(0,Math.round((v-1)*10)/10))} aria-label="Decrease">−</button><input autoFocus type="number" min="0" step="0.5" value={value} onChange={e=>setValue(Number(e.target.value))}/><button onClick={()=>setValue(v=>Math.round((v+1)*10)/10)} aria-label="Increase">+</button><span>{habit.unit}</span></div><div className="level-preview"><i style={{background:level.color||shade(habit.color,idx,habit.levels.length)}}/><strong>{level.label}</strong></div><button className="primary wide" onClick={()=>onSave(value)}>Save entry</button><button className="secondary wide" onClick={onClose}>Cancel</button></section></div>;
+}
+
+function DayDetails({ habit, date, value, onClose, onEdit }: {
+  habit: Habit; date: Date; value?: number; onClose: () => void; onEdit?: () => void;
+}) {
+  return <div className="backdrop" onMouseDown={event => event.target === event.currentTarget && onClose()}>
+    <section className="modal" role="dialog" aria-modal="true" aria-labelledby="day-detail-title">
+      <button className="icon-btn close" onClick={onClose} aria-label="Close"><Icon name="close"/></button>
+      <h2 id="day-detail-title">{habit.name}</h2>
+      <p>{date.toLocaleDateString(undefined, { dateStyle: 'long' })}</p>
+      <div className="day-value">
+        <strong>{value === undefined ? 'No entry yet' : `${value.toLocaleString(undefined, { maximumSignificantDigits: 17 })} ${habit.unit}`}</strong>
+        {value !== undefined && <span>{habit.levels[levelIndex(habit, value)].label}</span>}
+      </div>
+      {onEdit && <button className="primary wide" onClick={onEdit}>{value === undefined ? 'Log entry' : 'Edit entry'}</button>}
+      <button className="secondary wide" onClick={onClose}>Done</button>
+    </section>
+  </div>;
 }
 
 function HabitEditor({initial,onClose,onSave}:{initial?:Habit;onClose:()=>void;onSave:(h:Habit)=>void}) {
@@ -76,7 +95,7 @@ export default function App() {
   const [preferences, setPreferences] = usePreferences();
   const [selected, setSelected] = useState(habits[0]?.id ?? '');
   const [year, setYear] = useState(new Date().getFullYear());
-  const [log, setLog] = useState<{ habit: Habit; date: Date } | null>(null);
+  const [log, setLog] = useState<{ habit: Habit; date: Date; inspect?: boolean } | null>(null);
   const [editor, setEditor] = useState<'new' | Habit | null>(null);
   const swipeRef = useRef<HTMLElement>(null);
   const tabsRef = useRef<HTMLDivElement>(null);
@@ -92,6 +111,7 @@ export default function App() {
   }, [selected, page]);
   const today = new Date();
   const todayKey = keyFor(today);
+  const earliestEditable = new Date(today.getFullYear(), today.getMonth(), today.getDate() - 7);
   const habit = habits.find(item => item.id === selected);
   useEffect(() => {
     const surface = swipeRef.current;
@@ -202,7 +222,8 @@ export default function App() {
             </div>
             <div className="content">
               <div>
-                <YearGrid habit={habit} entries={entries[habit.id] ?? {}} year={year} onSelect={date => setLog({ habit, date })}/>
+                <YearGrid habit={habit} entries={entries[habit.id] ?? {}} year={year}
+                  onSelect={date => setLog({ habit, date, inspect: keyFor(date) !== todayKey })}/>
               </div>
               <div className="side-panel">
                 <Legend habit={habit}/>
@@ -225,7 +246,9 @@ export default function App() {
           </section>}
         </>}
       </main>
-      {log && <LogModal habit={log.habit} date={log.date} current={entries[log.habit.id]?.[keyFor(log.date)]} onClose={() => setLog(null)}
+      {log?.inspect && <DayDetails habit={log.habit} date={log.date} value={entries[log.habit.id]?.[keyFor(log.date)]}
+        onClose={() => setLog(null)} onEdit={log.date >= earliestEditable ? () => setLog({ ...log, inspect: false }) : undefined}/>}
+      {log && !log.inspect && <LogModal habit={log.habit} date={log.date} current={entries[log.habit.id]?.[keyFor(log.date)]} onClose={() => setLog(null)}
         onSave={value => {
           if (!Number.isFinite(value) || value < 0) return;
           const { habit: item, date } = log;
